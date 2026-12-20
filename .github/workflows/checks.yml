@@ -1,0 +1,41 @@
+name: Checks
+
+on:
+  workflow_call:
+    inputs:
+      dataset:
+        description: Whether the repository builds a dataset, which is then built a second time and compared
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Hooks
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/actions/setup
+      - name: prek
+        run: nix develop -c prek run --all-files --show-diff-on-failure
+
+  build:
+    name: Flake checks
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/actions/setup
+      - name: nix flake check
+        run: nix flake check --print-build-logs
+      - name: Build the dataset
+        if: inputs.dataset
+        run: nix build --print-build-logs
+      - name: Build it again and compare
+        if: inputs.dataset
+        run: nix build --rebuild --print-build-logs

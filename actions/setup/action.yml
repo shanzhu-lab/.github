@@ -1,0 +1,22 @@
+name: Set up Nix
+description: Installs Nix and restores the Nix store of earlier runs
+
+inputs:
+  cache:
+    description: Whether to restore the Nix store of earlier runs and save it after this one
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      with:
+        extra_nix_config: |
+          keep-env-derivations = true
+          keep-outputs = true
+    - if: inputs.cache == 'true'
+      uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+      with:
+        primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock', 'rust-toolchain.toml', '**/Cargo.lock', '**/uv.lock', '**/package-lock.json') }}
+        restore-prefixes-first-match: nix-${{ runner.os }}-
+        gc-max-store-size-linux: 2G
